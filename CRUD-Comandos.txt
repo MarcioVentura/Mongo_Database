@@ -1,0 +1,235 @@
+O que é CRUD no MongoDb? é o processo de Create, Read, Update e Delete já conhecido em banco de dados relacional como DML-Data Manipuilation Language
+
+Primeiro vamos baixar o mongodb, instalar, configurar ou checar o path. 
+Para ativar o serviço do MongoDb digite: mongod
+Para abrir a console do mongodb utilize o cmd e digite: Mongo ou faça download do cmder e tenha uma console privada
+
+Criando o banco de dados: use pessoasData (cria mas não homologa e grava definitivamente até que se crie alguma Collection(objeto/tabela) e insira algum dado)
+
+Verificando so bancos de dados: show dbs (aparecerá apos a criação de uma collection e inserir algum dado)
+
+Criando uma Collection: 
+- InsertOne() - insere somente um registro
+- InsertMany() - insere diversos registros
+
+** mongo é muito semelhante ao JavaScript, por isso que desenvolvedores conseguem trabalhar com Mongo. Logo é possível manipular os dados com JavaScript.
+
+
+INSERINDO dados dados em uma collection:
+
+Com base em Chave Valor o comando permite colocar todas as "colunas" em uma linha ao criar a tabela: 
+db.pessoas.insertOne({nome: "Matheus", idade: 30, profissao: "Programador", esta_empregado: true})
+
+VERIFICANDO as Collections(tabelas): show collections
+pessoas
+
+db.carros.insertOne({marca: "Ferrary"})
+
+show collections 
+carros
+pessoas
+
+db.pessoas.insertMany([
+	{ nome: "João", idade: 40, profissão: "Arquiteto" esta_empregado: false },
+	{ nome: "Maria", idade: 23, profissão: "Professora" esta_empregado: true },
+
+
+
+Procurando dados no banco:
+
+VERIFICANDO todos os dados: db.pessoas.find()
+... fica meio bagunçada a saida...melhorando a saida dos dados como se fosse um arquivo Parquet ou Json: 
+db.pessoas.find().pretty()
+
+Verificar apenas quem está empregado: db.pessoas.find({ esta_empregado: true })
+Verificar contando os dados somente de quem está empregado: db.pessoas.find({ esta_empregado: true }).count()
+Verificar contando todos os registros da tabela sem filtro: db.pessoas.find()
+Verificar somente um/primeiro registro: db.pessoas.findOne()
+Verificar somente um registro com filtro: db.pessoas.findOne({ nome: "João" })
+
+
+
+ALTERANDO/atualizando dados para 1 registro somente:
+db.pessoas.updateOne({ nome: "João" }, { $set: { esta_empregado: true } })
+
+Verificar o dado alterado: db.pessoas.find().pretty()
+
+Alterando dados para diversos registros: db.pessoas.updateMany({ }, { $set: { salario: 5000 } })
+verificando: db.pessoas.find().pretty()
+listará todos os registros e com a adição da chave(coluna) "salario" ou seja, no Mongo pode-se tanto alterar um dado quanto adicionar uma nova chave(coluna)
+
+Isso é bom e ruim: pode-se ter collections(tabelas) em bancos diferentes com diferentes estruturas para as Keys(colunas).Muito cuidado para não trocar o 
+nome da chave como por exemplo nome e name nos registros da collection.  No exemplo abaixo adiciono a coluna "procurando_emprego para somente o Matheus
+
+db.pessoas.updateOne({ nome: "Matheus"}, {$set { procurando_emprego: false } })
+
+Só o Matheus terá esta coluna. Verifique com db.pessoas.find().pretty()
+
+**** É POSSIVEL ATUALIZAR PELO: id: ObjectId("sfsad9sdf0sad9f9dsf98') apresentado no find()
+
+
+
+DELETANDO/eliminando registros no banco de dados
+
+criando: db.pessoas.insertOne({ nome: "Josias" })
+db.pessoas.find().pretyy()
+
+agora deletando: db.pessoas.deleteOne({ nome: "Josias" })
+
+db.pessoas.deleteMany({  nome: "Josias" })
+
+
+OPERADORES PARA CONSULTA:
+
+$gt corresponde a Greater Then (maior que)
+	db.pessoas.find({ idade: { $gt: 30 } })
+
+$gte corresponde a Greater Then Equal (maior ou igual que)
+	db.pessoas.find({ idade: { $gte: 30 } })
+
+$lt corresponde a Last Then (menor que)
+	db.pessoas.find({ idade: $lt: 25 })
+
+$lte corresponde a Last Then Equal (menor ou igual que)
+	db.pessoas.find({ idade: $lt: 25 })
+
+Alterando pessoas com idade maior que 35 para prioridade igual a true para encontrar emprego para estas pessoas:
+	db.pessoas.updateMany({ idade: ($gt: 35 } }, {$set { prioridade: true } }))
+
+verifique com db.pessoas.find().pretty()
+
+
+IMERSÃO COM DIVERSOS TIPOS DE DADOS
+
+No exemplo abaixo inserimos diversos dados, usamos um Array para hobbies e uma classe que instanciada retorna a data atual e para finalizar adicionar um document dentro do document.
+
+db.pessoas.insetOne({
+	nome: "Paula",
+	idade: 44,
+	hobbies: ["correr","Ler","Trilhas"],
+	esta_trabalhando: true,
+	data_cadastro: new Date(),
+	caracteristicas: {
+		cor_dos_olhos: "azuis",
+		altura: 1.82,
+		perfil: "extrovertida"
+	}
+})
+
+Verifique com db.pessoas,find().pretty()
+Aparecerá a data como iso date e um arrai com as caracteristicas como uma "breve tabela" dentro do registro.
+
+
+OPERADORES DE UPDATE:
+
+$inc corresponde ao incremento, no exemplo abaixo vamos incrementar o salário do Matheus que é de 5 mil para 6 mil
+	db.pessoas.updateOne({ nome: "Matheus" }, {$inc: { salario: 1000 } })
+
+Agora vamos decrementar o salário do Matheus em 3 mil reais a menos:
+	db.pessoas.updateOne({ nome: "Matheus" }, {$inc: { salario: 13000 } })	
+
+Veja com db.pessoas.find().pretty()
+
+
+
+INDICES:
+
+Criando um índice para a collection "pessoas" na chave "nome"
+	db.pessoas.createIndex({ "nome": 1 })
+
+
+Verificando os índices de determinada Collection: db.pessoas.getIndexes
+
+Rebuild dos índices das collections: db.pessoas.reIndex()
+
+VERIFICANDO SE O INDICE ESTÁ SENDO USADO: 
+	db.pessoas.explain().find({ nome: "João" })
+
+o resultado apresentara o plano de execução vencedor, o winningPlan, a stage orientando "IXSCAN" e a KeyPattern usada no resultado da consulta como chave "nome"
+
+Caso faça a consulta por uma coluna que não tem indice ele apresentará o plano com o winningPlan, a stage orientando "COLLSCAN" e a KeyPattern usada no resultado da consulta como chave "idade"
+	db.pessoas.explain().find({ idade: 30 })
+
+Resumindo, consulta em colunas pouco utilizadas e sem indice fará com que o plano do Mongo execute scan na coluna o que pode ser prejudicial ao ambiente.
+
+
+EXCLUINDO ÍNDICES duplicados ou criando indices novos por mudanças na regra de negócio:
+	db.pessoas.dropIndex("nome")
+
+verifique com:	db.pessoas.getIndexes()
+
+
+EXCLUINDO/DELETANDO a Collection: db.pessoas.drop()
+
+vai deletar a collection pessoas e ficará a collection "carros" que não usamos até o momento
+
+Dropando o database pessoas: db.dropDatabases()
+
+
+
+
+EXEMPLO CLÁSSICO DE UM RELACIONAMENTO NoSql:
+
+2 Collections(tabelas): Artigos e Autores
+Objetivo: relacioná-las em uma publicação Web. Ao montar a página o publicador irá buscar dados das duas Collections relacionando-as como se fossem
+um banco de dados relacional Oracle/MS-Sql com duas tabelas, chaves primarias e chaves estrangeiras com eventuais joins sobre ambas.
+
+Collections(tabela) ARTIGOS
+	db.artigos.find().pretty()
+	{
+		"id" : ObjectId('2355kjlqq998"),
+		"titulo" : "historia do Mongo",
+		"data" : ISODate("2021-11-30T14:22:10.88dd"),
+		"texto" : "O MongoDB surgiu com a necessidade da empresa...",
+		"url" : "http://sitefake.com.br",
+		"status" : 1,
+		"autor" : ObjectId("6798elskjtg3247")
+	}
+
+Collections(tabela) AUTORES:
+	db.autores.find().pretty()
+	{
+		"id" : ObjectId("6798elskjtg3247"),
+		"nome" : "Luiz Ventura",
+		"bio" : "luiz é um arquiteto de 300 anos de experiencia..",
+		"imagen" : "luiz.jpg"
+}
+
+
+OBSERVE QUE AS DUAS COLLECTIONS SE RELACIONAM DE FORMA "POBRE". Vamos melhorar isso inserindo mais dados da Collection AUTORES na Collection ARTIGOS:
+
+	db.updateOne({ id : ObjectId("2355kjlqq998")},{$set : { autor : {id : ObjectId("6798elskjtg3247"), nome : "Luiz" }}})
+
+** alterei adicionando mais uma chave (nome) gerando um doc dentro da chave valor para o id escolhido. Inclusive posso criar um Array dentro de Autor com
+diversos "ObjectId e nome" facilitando mais ainda a leitura. Pode-se até mesmo colocar outras chaves como Categorias, Tags etc.
+
+*** é possivel fazer ainda um Arrai e fazer estas alterações usando o comando $push no lugar do $set: 
+	
+	db.updateOne({ id : ObjectId("2355kjlqq998")} , {$push : {comentarios :{nome : "Luiz"}}})
+
+DICAS:
+
+1) $unset para remover um campo existente com updateOne: b.updateOne({ id : ObjectId("2355kjlqq998")},{$unset : {status :[]}})
+2) $in para trazer diversas informações dentro de um range no find() muito usual para tag multivalorada: db.artigos.find({nome :{$in:["Luiz", "João", "Pedro"]}}).pretty()
+3) Melhorando a busca com find() em campo existente no subdocument: db.artigos.find({"autor.nome" :"}).pretty 
+
+
+Abaixo a exibição dos dados em um formato tipo Json/Parquet gerado pela flag pretty():
+	db.artigos.find().pretty()
+	{
+		"id" : ObjectId('2355kjlqq998"),
+		"titulo" : "historia do Mongo",
+		"data" : ISODate("2021-11-30T14:22:10.88dd"),
+		"texto" : "O MongoDB surgiu com a necessidade da empresa...",
+		"url" : "http://sitefake.com.br",
+		"status" : 1,
+		"autor" : ObjectId("6798elskjtg3247"),
+		"nome" : "Luiz Ventura"
+
+Agora a busca ficará otimizada porque não irá mais em dois objetos e sim em somente 1. É semelhante a foreign key dos bancos relacionais mas com a velocidade 
+Chave-Valor dos NoSql. Porém você tem que controlar bem sua aplicação para que seja otimizado.
+
+COM ISSO É POSSÍVEL INSERIR SOMENTE 1 LINHA NA PESQUISA PARA APRESENTAR NA TELA:
+
+	db.artigos.find({"url" : "http://sitefake.com.br"}).pretty()
+
