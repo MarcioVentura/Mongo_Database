@@ -1,6 +1,4 @@
 mongo university:
-marcio_ventura@yahoo.com.br
-
 Q1 - Customer / Subscriber 
 Q2 - Three fields - 2 documents and 1 string 
 Q3 - double 
